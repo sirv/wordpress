@@ -4,7 +4,7 @@
  * Plugin Name: Sirv
  * Plugin URI: http://sirv.com
  * Description: Fully-automatic image optimization, next-gen formats (WebP), responsive resizing, lazy loading and CDN delivery. Every best-practice your website needs. Use "Add Sirv Media" button to embed images, galleries, zooms, 360 spins and streaming videos in posts / pages. Stunning media viewer for WooCommerce. Watermarks, text titles... every WordPress site deserves this plugin! <a href="admin.php?page=sirv/data/options.php">Settings</a>
- * Version:           8.2.6
+ * Version:           8.2.7
  * Requires PHP:      5.6
  * Requires at least: 3.0.1
  * Author:            sirv.com
@@ -15,7 +15,8 @@
 defined('ABSPATH') or die('No script kiddies please!');
 
 
-define('SIRV_PLUGIN_VERSION', '8.2.6');
+define('SIRV_PLUGIN_VERSION', '8.2.7');
+define('SIRV_MAJOR_UPDATE_VERSION', '9.0.0');
 define('SIRV_PLUGIN_DIR', 'sirv');
 define('SIRV_PLUGIN_SUBDIR', 'plugdata');
 /// var/www/html/wordpress/wp-content/plugins/sirv/
@@ -1502,6 +1503,90 @@ function sirv_deactivation_callback(){
 
 $plugin = plugin_basename(__FILE__);
 add_filter("plugin_action_links_$plugin", 'sirv_plugin_settings_link');
+add_filter('auto_update_plugin', 'sirv_disable_major_auto_update', PHP_INT_MAX, 2);
+add_action("after_plugin_row_$plugin", 'sirv_render_major_update_notice', 9, 2);
+add_filter('upgrader_pre_download', 'sirv_block_major_cli_update', 10, 4);
+
+
+function sirv_is_major_update($new_version){
+  return version_compare($new_version, SIRV_MAJOR_UPDATE_VERSION, '>=');
+}
+
+
+//major update must be started manually, after the customer made a backup
+function sirv_disable_major_auto_update($update, $item){
+  if (isset($item->plugin, $item->new_version) && $item->plugin == plugin_basename(__FILE__) && sirv_is_major_update($item->new_version)) {
+    return false;
+  }
+
+  return $update;
+}
+
+
+//set SIRV_ALLOW_MAJOR_UPDATE=1 to confirm the update from WP-CLI, sites without wp-admin access have no other way
+function sirv_block_major_cli_update($reply, $package, $upgrader, $hook_extra){
+  if (!defined('WP_CLI') || !WP_CLI || getenv('SIRV_ALLOW_MAJOR_UPDATE')) return $reply;
+  if (!isset($hook_extra['plugin']) || $hook_extra['plugin'] != plugin_basename(__FILE__)) return $reply;
+
+  $updates = get_site_transient('update_plugins');
+  $new_version = isset($updates->response[$hook_extra['plugin']]->new_version) ? $updates->response[$hook_extra['plugin']]->new_version : '';
+
+  if (!sirv_is_major_update($new_version)) return $reply;
+
+  return new WP_Error(
+    'sirv_major_update_blocked',
+    sprintf(
+      "Back up your database before updating to Sirv %s. This is a major update with extensive data migrations. A full database backup is the simplest option, or you can back up only the tables changed by the migrations: %s.\nTo update after making a backup, run: SIRV_ALLOW_MAJOR_UPDATE=1 wp plugin update sirv",
+      $new_version,
+      implode(', ', sirv_get_major_update_tables())
+    )
+  );
+}
+
+
+function sirv_get_major_update_tables(){
+  global $wpdb, $sirv_gbl_base_prefix;
+
+  return array(
+    $wpdb->options,
+    $wpdb->posts,
+    $wpdb->postmeta,
+    $wpdb->prefix . 'sirv_images',
+    $wpdb->prefix . 'sirv_cache',
+    $sirv_gbl_base_prefix . 'sirv_shortcodes',
+    $sirv_gbl_base_prefix . 'sirv_fetching_errors',
+  );
+}
+
+
+function sirv_render_major_update_notice($plugin_file, $plugin_data){
+  global $wp_list_table;
+
+  if (empty($plugin_data['new_version']) || !sirv_is_major_update($plugin_data['new_version'])) return;
+  if (!current_user_can('update_plugins')) return;
+
+  $is_active = is_network_admin() ? is_plugin_active_for_network($plugin_file) : is_plugin_active($plugin_file);
+
+  $tables_html = '';
+  foreach (sirv_get_major_update_tables() as $table) {
+    $tables_html .= '<li style="margin: 0;"><code>' . esc_html($table) . '</code></li>';
+  }
+
+  $multisite_html = is_multisite() ? '<p>On a multisite network, back up the options, posts, postmeta, sirv_images and sirv_cache tables of every site.</p>' : '';
+
+  printf(
+    '<tr class="plugin-update-tr%s"><td colspan="%d" class="plugin-update colspanchange"><div class="notice inline notice-warning notice-alt">' .
+    '<p><strong>%s</strong> This is a major update with extensive data migrations, so we strongly recommend making a database backup first. A full database backup is the simplest option, or you can back up only the tables changed by the migrations. Automatic updates are turned off for this version.</p>' .
+    '<details style="margin: 0.5em 0;"><summary style="cursor: pointer;">Tables changed by the migrations</summary><ul style="margin: 0.5em 0 0 1.5em; list-style: disc;">%s</ul>%s</details>' .
+    '</div></td></tr>',
+    $is_active ? ' active' : '',
+    $wp_list_table->get_column_count(),
+    esc_html(sprintf('Back up your database before updating to Sirv %s.', $plugin_data['new_version'])),
+    $tables_html,
+    $multisite_html
+  );
+}
+
 
 function sirv_plugin_settings_link($links){
   $settings_link = '<a href="admin.php?page=' . SIRV_PLUGIN_RELATIVE_SUBDIR_PATH . 'options.php">Settings</a>';
@@ -5040,7 +5125,9 @@ function sirv_get_content(){
     }
   } while ($continuation);
 
-  $content['content'] = sirv_sort_content_data($data);
+  $is_root_dir = trim(rawurldecode($sirv_path), '/') === '';
+
+  $content['content'] = sirv_sort_content_data($data, $is_root_dir);
 
   echo json_encode($content);
 
@@ -5048,8 +5135,9 @@ function sirv_get_content(){
 }
 
 
-function sirv_sort_content_data($data){
-  $restricted_folders = array('.Trash', '.processed', '.well-known', 'Shared', 'Profiles');
+function sirv_sort_content_data($data, $is_root_dir){
+  //service folders exist only in the account root
+  $restricted_folders = !$is_root_dir ? array() : array('.Trash', '.processed', '.well-known', 'Shared', 'Profiles');
   $content = array('images' => array(), 'dirs' => array(), 'spins' => array(), 'files' => array(), 'videos' => array(), 'audio' => array(), 'models' => array());
   $files = array();
 
@@ -5151,13 +5239,15 @@ function sirv_upload_files_callback(){
   for ($i = 0; $i < $totalPart; $i++) {
 
     $file_path = Utils::startsWith('/', $imagePaths[$i]) ? substr($imagePaths[$i], 1) : $imagePaths[$i];
+    sirv_deny_service_folder_paths(array($current_dir . $file_path));
+
     //$sirv_path = $current_dir . urlencode($file_path);
     $sirv_path = urlencode($current_dir . $file_path);
     $file = $_FILES[$i]["tmp_name"];
 
 
     //sanitize svg files before upload
-    if(Utils::get_mime_subtype($file) == 'svg+xml'){
+    if(sirv_is_svg_file($file, $file_path)){
       $is_upload_file = sirv_sanitize_svg($file);
     }
 
@@ -5190,8 +5280,70 @@ function sirv_upload_files_callback(){
 }
 
 
+//top-level sirv folders that must not be modified from wp-admin
+function sirv_is_service_folder_path($sirv_path){
+  $restricted_folders = array('.trash', '.processed', '.well-known', 'profiles');
+
+  $segments = array();
+  foreach (explode('/', rawurldecode(stripslashes($sirv_path))) as $segment) {
+    if ($segment === '' || $segment === '.') continue;
+
+    if ($segment === '..') {
+      array_pop($segments);
+      continue;
+    }
+
+    $segments[] = $segment;
+  }
+
+  return isset($segments[0]) && in_array(strtolower($segments[0]), $restricted_folders, true);
+}
+
+
+function sirv_deny_service_folder_paths($paths){
+  foreach ($paths as $path) {
+    if (sirv_is_service_folder_path($path)) {
+      $error = 'Modifying Sirv service folders is forbidden';
+
+      echo json_encode(array('error' => $error, 'critical_error' => $error));
+      wp_die();
+    }
+  }
+}
+
+
+function sirv_is_svg_file($filepath, $filename){
+  return strtolower(Utils::get_file_extension($filename)) == 'svg' || Utils::get_mime_subtype($filepath) == 'svg+xml';
+}
+
+
+function sirv_load_svg_sanitizer(){
+  //other plugins can already provide this class, loading our copy then would be a fatal error
+  if (class_exists('\enshrined\svgSanitize\Sanitizer')) return;
+
+  $sanitizer_files = array(
+    'data/AttributeInterface.php',
+    'data/TagInterface.php',
+    'data/AllowedAttributes.php',
+    'data/AllowedTags.php',
+    'data/XPath.php',
+    'ElementReference/Resolver.php',
+    'ElementReference/Subject.php',
+    'ElementReference/Usage.php',
+    'Exceptions/NestingException.php',
+    'Exceptions/RegexException.php',
+    'Helper.php',
+    'Sanitizer.php',
+  );
+
+  foreach ($sanitizer_files as $sanitizer_file) {
+    require_once(SIRV_PLUGIN_SUBDIR_PATH . 'includes/vendor/svg_sanitizer/' . $sanitizer_file);
+  }
+}
+
+
 function sirv_sanitize_svg($filepath){
-  spl_autoload_register();
+  sirv_load_svg_sanitizer();
 
   $sanitizer = new \enshrined\svgSanitize\Sanitizer();
 
@@ -5233,6 +5385,9 @@ function sirv_upload_file_by_chunks_callback(){
   $current_dir = $current_dir == '/' ? '' : $current_dir;
 
   $filename = $_POST['filename'];
+
+  sirv_deny_service_folder_paths(array($current_dir . $filename));
+
   $binPart = sirv_decode_chunk($_POST['binPart']);
   $partNum = $_POST['partNum'];
   $totalParts = $_POST['totalParts'];
@@ -5277,7 +5432,7 @@ function sirv_upload_file_by_chunks_callback(){
 
     if( !$error ){
       //sanitize svg file before upload
-      if ( Utils::get_mime_subtype($tmp_filepath) == 'svg+xml' ) {
+      if ( sirv_is_svg_file($tmp_filepath, $filename) ) {
         $is_upload_file = sirv_sanitize_svg($tmp_filepath);
       }
 
@@ -5709,6 +5864,8 @@ function sirv_update_sc(){
   $data['images'] = serialize($data['images']);
   $data['shortcode_options'] = serialize($data['shortcode_options']);
 
+  $error = null;
+
   $row =  $wpdb->update($table_name, $data, array('ID' => $id));
 
   if ($wpdb->last_error) {
@@ -5744,6 +5901,8 @@ function sirv_add_folder(){
   }
 
   $path = htmlspecialchars_decode($_POST['current_dir'] . $_POST['new_dir']);
+
+  sirv_deny_service_folder_paths(array($path));
 
   $APIClient = sirv_getAPIClient();
   $res = $APIClient->createFolder($path);
@@ -5839,6 +5998,8 @@ function sirv_delete_files(){
 
   $filenames = $_POST['filenames'];
 
+  sirv_deny_service_folder_paths((array) $filenames);
+
   $APIClient = sirv_getAPIClient();
 
   $result = $APIClient->deleteFiles($filenames);
@@ -5868,6 +6029,11 @@ function sirv_check_empty_options(){
 //use ajax to get sirv profiles
 add_action('wp_ajax_sirv_get_profiles', 'sirv_get_profiles');
 function sirv_get_profiles(){
+
+  if (!sirv_is_allow_ajax_connect('sirv_logic_ajax_validation_nonce', 'edit_posts')) {
+    echo json_encode(array('error' => 'Access to the requested resource is forbidden'));
+    wp_die();
+  }
 
   $profiles = sirv_getProfilesList();
   echo sirv_renderProfilesOptopns($profiles);
@@ -5906,7 +6072,7 @@ function sirv_renderProfilesOptopns($profiles){
   if (!empty($profiles)) {
     $profiles_tpl .= '<option disabled>Choose profile</option><option value="">-</option>';
     foreach ($profiles as $profile) {
-      $profiles_tpl .= "<option value='{$profile}'>{$profile}</option>";
+      $profiles_tpl .= "<option value='" . esc_attr($profile) . "'>" . esc_html($profile) . "</option>";
     }
   }
 
@@ -6356,6 +6522,8 @@ function sirv_copy_file(){
   $file_path = htmlspecialchars_decode(stripslashes($_POST['filePath']));
   $copy_path = stripslashes($_POST['copyPath']);
 
+  sirv_deny_service_folder_paths(array($copy_path));
+
   $sirvAPIClient = sirv_getAPIClient();
   $result = $sirvAPIClient->copyFile($file_path, $copy_path);
 
@@ -6379,6 +6547,8 @@ function sirv_rename_file(){
 
   $file_path = $_POST['filePath'];
   $new_file_path = $_POST['newFilePath'];
+
+  sirv_deny_service_folder_paths(array($file_path, $new_file_path));
 
   $sirvAPIClient = sirv_getAPIClient();
   $result = $sirvAPIClient->renameFile($file_path, $new_file_path);
@@ -7640,6 +7810,8 @@ function sirv_run_remote_delete_job(){
   $filenames = $_POST['filenames'];
 
   $filenames = array_map('sirv_processing_delete_filenames', $filenames);
+
+  sirv_deny_service_folder_paths($filenames);
 
   $sirvAPIClient = sirv_getAPIClient();
 

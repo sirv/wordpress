@@ -1883,6 +1883,11 @@ jQuery(function($){
 
                 sendAjaxRequest(ajaxData, processingOverlay='.loading-ajax', showingArea=false, isdebug=false, function(response){
                     if(!!response){
+                        if(!!response.error){
+                            toastr.error(`Error: ${response.error}`, "", {preventDuplicates: true, timeOut: 5000, positionClass: "toast-top-center"});
+                            return;
+                        }
+
                         if(!!response.isNewDirCreated){
                             getContentFromSirv(window.sirvGetPath);
                         }else{
@@ -1973,6 +1978,16 @@ jQuery(function($){
                 }
                 sendAjaxRequest(ajaxData, processingOverlay=false, showingArea=false, isdebug=false,
                     doneFn=function(response){
+                        const criticalError = getUploadCriticalError(response);
+
+                        if(!!criticalError){
+                            window.clearInterval(uploadTimer);
+                            toastr.error(`Error: ${criticalError}`, "", {preventDuplicates: true, timeOut: 5000, positionClass: "toast-top-center"});
+                            $(".sirv-upload-ajax").hide();
+                            getContentFromSirv(window.sirvGetPath);
+                            return;
+                        }
+
                         uploadByPart(groupedImages, currentDir, countFiles);
                     },
                     beforeFn=false,
@@ -1988,6 +2003,16 @@ jQuery(function($){
                     $('.sirv-upload-ajax').hide();
                     getContentFromSirv(window.sirvGetPath);
                 }
+            }
+        }
+
+
+        function getUploadCriticalError(response){
+            try {
+                return JSON.parse(response).critical_error;
+            } catch (e) {
+                //successful uploads return several json objects one by one or nothing
+                return false;
             }
         }
 
@@ -2061,6 +2086,7 @@ jQuery(function($){
                             }
 
                             if(!!json_res.critical_error){
+                                window.clearInterval(uploadTimer);
                                 $(".sirv-upload-ajax").hide();
                                 toastr.error(`Error: ${json_res.error}`, "", {preventDuplicates: true, timeOut: 5000, positionClass: "toast-top-center"});
                                 getContentFromSirv(window.sirvGetPath);
@@ -3972,7 +3998,8 @@ jQuery(function($){
 
         function setProfiles(){
             let data = {
-                        action: 'sirv_get_profiles'
+                        action: 'sirv_get_profiles',
+                        _ajax_nonce: sirv_ajax_object.ajaxnonce,
             }
             let ajaxData = {
                             url: ajaxurl,

@@ -297,6 +297,7 @@
     function setProfiles() {
       let data = {}
       data['action'] = 'sirv_get_profiles';
+      data['_ajax_nonce'] = sirv_ajax_object.ajaxnonce;
 
       jQuery.ajax({
         url: ajaxurl,

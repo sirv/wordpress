@@ -202,6 +202,9 @@ class SirvAPIClient
             return false;
         }
 
+        $filePath = rawurlencode(rawurldecode($filePath));
+        $copyFilePath = rawurlencode(rawurldecode($copyFilePath));
+
         $res = $this->sendRequest(
             $endpoint_name,
             "v2/files/copy?from=$filePath&to=$copyFilePath",

@@ -64,7 +64,7 @@ class HTML_form_components{
     $select_items = '';
 
     if ( $is_muted ) {
-      $select_items = '<option selected value="'. $option['value'] .'">' . $option['value'] .'</option>' . PHP_EOL;
+      $select_items = '<option selected value="'. esc_attr($option['value']) .'">' . esc_html($option['value']) .'</option>' . PHP_EOL;
     } else {
       $is_render_empty_option = (isset($option['render_empty_option']) && $option['render_empty_option']) ? true : false;
       if($is_render_empty_option){
@@ -73,7 +73,7 @@ class HTML_form_components{
       }
 
       foreach ($option['select_data'] as $name => $value) {
-        $select_items .= "<option value='{$value}' " . selected($value, $option['value'], false) . ">{$name}</option>" . PHP_EOL;
+        $select_items .= "<option value='" . esc_attr($value) . "' " . selected($value, $option['value'], false) . ">" . esc_html($name) . "</option>" . PHP_EOL;
       }
     }
 

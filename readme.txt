@@ -5,7 +5,7 @@ Tags: compress, optimize, image, resize, CDN
 Requires PHP: 5.6
 Requires at least: 3.0.1
 Tested up to: 7.1
-Stable tag: 8.2.6
+Stable tag: 8.2.7
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/old-licenses/gpl-2.0.html
 
@@ -222,6 +222,15 @@ You can report security bugs through the Patchstack Vulnerability Disclosure Pro
 18. To upload images to your Sirv library, go to the Media Library page within the Sirv sub-menu (in the left navigation column).
 
 == Changelog ==
+
+= 8.2.7 (2026-10-31) =
+* Tested with the latest WordPress version 7.1.4.
+* Security improvements for Sirv profiles and media library actions.
+* Fixed SVG file uploads.
+* Sirv service folders are now protected from accidental changes in the media library.
+* Fixed folders named like Sirv service folders not appearing inside other folders.
+* Added clear error messages when a change to a service folder is not allowed.
+* Added preparation for the upcoming major update: automatic updates to version 9.0 are turned off, and a reminder to back up your database is shown before updating.
 
 = 8.2.6 (2026-10-01) =
 * Tested with the latest WordPress version 7.1.2
