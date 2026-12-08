@@ -53,6 +53,7 @@ tinymce.PluginManager.add('sirvgallery', function( editor ) {
             }else{
                 const data = {
                     action: 'sirv_get_row_by_id',
+                    _ajax_nonce: sirv_ajax_object.ajaxnonce,
                     row_id: id,
                 };
 

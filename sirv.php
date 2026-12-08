@@ -4,8 +4,8 @@
  * Plugin Name: Sirv
  * Plugin URI: http://sirv.com
  * Description: Fully-automatic image optimization, next-gen formats (WebP), responsive resizing, lazy loading and CDN delivery. Every best-practice your website needs. Use "Add Sirv Media" button to embed images, galleries, zooms, 360 spins and streaming videos in posts / pages. Stunning media viewer for WooCommerce. Watermarks, text titles... every WordPress site deserves this plugin! <a href="admin.php?page=sirv/data/options.php">Settings</a>
- * Version:           8.2.7
- * Requires PHP:      5.6
+ * Version:           8.2.8
+ * Requires PHP:      7.1
  * Requires at least: 3.0.1
  * Author:            sirv.com
  * Author URI:        sirv.com
@@ -15,7 +15,7 @@
 defined('ABSPATH') or die('No script kiddies please!');
 
 
-define('SIRV_PLUGIN_VERSION', '8.2.7');
+define('SIRV_PLUGIN_VERSION', '8.2.8');
 define('SIRV_MAJOR_UPDATE_VERSION', '9.0.0');
 define('SIRV_PLUGIN_DIR', 'sirv');
 define('SIRV_PLUGIN_SUBDIR', 'plugdata');
@@ -1375,8 +1375,8 @@ function sirv_get_wp_notice($msg, $notice_id, $notice_type = 'info', $is_dismiss
 
     wp_register_script('sirv_review', SIRV_PLUGIN_SUBDIR_URL_PATH . 'js/wp-sirv-dismiss-notice.js', array('jquery'), '1.0.0', true);
     wp_localize_script('sirv_review', 'sirv_dismiss_ajax_object', array(
-      'ajaxnonce' => wp_create_nonce('sirv_rewiew_ajax_validation_nonce'),),
-    );
+      'ajaxnonce' => wp_create_nonce('sirv_rewiew_ajax_validation_nonce'),
+    ));
 
     wp_enqueue_script('sirv_review');
   }
@@ -1619,13 +1619,13 @@ function sirv_button($editor_id = 'content'){
   wp_register_style('sirv_mce_style', SIRV_PLUGIN_SUBDIR_URL_PATH . 'css/wp-sirv-shortcode-view.css');
   wp_enqueue_style('sirv_mce_style');
 
-  wp_register_script('sirv_logic', SIRV_PLUGIN_SUBDIR_URL_PATH . 'js/wp-sirv.js', array('jquery', 'jquery-ui-core', 'jquery-ui-sortable', 'jquery-ui-tooltip', 'sirv_toast_js'), false);
+  wp_register_script('sirv_logic', SIRV_PLUGIN_SUBDIR_URL_PATH . 'js/wp-sirv.js', array('jquery', 'jquery-ui-core', 'jquery-ui-sortable', 'jquery-ui-tooltip', 'sirv_toast_js'), SIRV_PLUGIN_VERSION);
   wp_localize_script('sirv_logic', 'sirv_ajax_object', array(
     'ajaxurl' => admin_url('admin-ajax.php'),
     'ajaxnonce' => wp_create_nonce('sirv_logic_ajax_validation_nonce'),
     'assets_path' => SIRV_PLUGIN_SUBDIR_URL_PATH . 'assets',
-    'plugin_subdir_path' => SIRV_PLUGIN_RELATIVE_SUBDIR_PATH),
-  );
+    'plugin_subdir_path' => SIRV_PLUGIN_RELATIVE_SUBDIR_PATH
+  ));
   wp_enqueue_script('sirv_logic');
 
   wp_enqueue_script('sirv_logic-md5', SIRV_PLUGIN_SUBDIR_URL_PATH . 'js/vendor/wp-sirv-md5.min.js', array(), false);
@@ -1721,7 +1721,7 @@ function sirv_admin_scripts(){
       wp_enqueue_style('sirv_style');
       wp_register_style('sirv_mce_style', SIRV_PLUGIN_SUBDIR_URL_PATH . 'css/wp-sirv-shortcode-view.css');
       wp_enqueue_style('sirv_mce_style');
-      wp_register_script('sirv_logic', SIRV_PLUGIN_SUBDIR_URL_PATH . 'js/wp-sirv.js', array('jquery','jquery-ui-core', 'jquery-ui-sortable', 'jquery-ui-tooltip', 'sirv_toast_js'), '1.1.0');
+      wp_register_script('sirv_logic', SIRV_PLUGIN_SUBDIR_URL_PATH . 'js/wp-sirv.js', array('jquery','jquery-ui-core', 'jquery-ui-sortable', 'jquery-ui-tooltip', 'sirv_toast_js'), SIRV_PLUGIN_VERSION);
       wp_localize_script('sirv_logic', 'sirv_ajax_object', array(
         'ajaxurl' => admin_url('admin-ajax.php'),
         'ajaxnonce' => wp_create_nonce('sirv_logic_ajax_validation_nonce'),
@@ -1820,7 +1820,7 @@ function sirv_admin_scripts(){
 
     wp_register_style('sirv_style', SIRV_PLUGIN_SUBDIR_URL_PATH . 'css/wp-sirv.css');
     wp_enqueue_style('sirv_style');
-    wp_enqueue_script('sirv_logic', SIRV_PLUGIN_SUBDIR_URL_PATH . 'js/wp-sirv.js', array('jquery','jquery-ui-core', 'jquery-ui-sortable', 'jquery-ui-tooltip', 'sirv_toast_js'), false);
+    wp_enqueue_script('sirv_logic', SIRV_PLUGIN_SUBDIR_URL_PATH . 'js/wp-sirv.js', array('jquery','jquery-ui-core', 'jquery-ui-sortable', 'jquery-ui-tooltip', 'sirv_toast_js'), SIRV_PLUGIN_VERSION);
     wp_localize_script('sirv_logic', 'sirv_ajax_object', array(
       'ajaxurl' => admin_url('admin-ajax.php'),
       'ajaxnonce' => wp_create_nonce('sirv_logic_ajax_validation_nonce'),
@@ -1863,7 +1863,7 @@ function sirv_elementor_widget(){
 add_filter('mce_external_plugins', 'sirv_tinyMCE_plugin_shortcode_view');
 
 function sirv_tinyMCE_plugin_shortcode_view($plugins){
-  $plugins['sirvgallery'] = SIRV_PLUGIN_SUBDIR_URL_PATH . 'js/wp-sirv-shortcode-view.js';
+  $plugins['sirvgallery'] = SIRV_PLUGIN_SUBDIR_URL_PATH . 'js/wp-sirv-shortcode-view.js?ver=' . SIRV_PLUGIN_VERSION;
 
   return $plugins;
 }
@@ -5651,15 +5651,7 @@ function sirv_safe_unserialize($value){
     return $value;
   }
 
-  if (PHP_VERSION_ID < 70000) {
-    //PHP 5.6 has no allowed_classes option: refuse any serialized object
-    if (preg_match('/[OC]:\d+:"/', $trimmed)) {
-      return $value;
-    }
-    $result = @unserialize($trimmed);
-  } else {
-    $result = @unserialize($trimmed, array('allowed_classes' => false));
-  }
+  $result = @unserialize($trimmed, array('allowed_classes' => false));
 
   return ($result === false && $trimmed !== 'b:0;') ? $value : $result;
 }
@@ -5674,7 +5666,7 @@ function sirv_get_row_by_id(){
     return;
   }
 
-  if(!current_user_can("edit_posts")){
+  if (!sirv_is_allow_ajax_connect('sirv_logic_ajax_validation_nonce', 'edit_posts')) {
     echo json_encode(array('error' => 'Access to the requested resource is forbidden'));
     wp_die();
   }
@@ -5764,7 +5756,7 @@ function sirv_duplicate_shortcodes_data(){
     return;
   }
 
-  if (!sirv_is_allow_ajax_connect('sirv_shortcodes_page_ajax_validation_nonce', 'edit_posts')) {
+  if (!sirv_is_allow_ajax_connect('sirv_shortcodes_page_ajax_validation_nonce', 'manage_options')) {
     echo json_encode(array('error' => 'Access to the requested resource is forbidden'));
     wp_die();
   }
@@ -5804,7 +5796,7 @@ function sirv_delete_shortcodes(){
     return;
   }
 
-  if (!sirv_is_allow_ajax_connect('sirv_shortcodes_page_ajax_validation_nonce', 'edit_posts')) {
+  if (!sirv_is_allow_ajax_connect('sirv_shortcodes_page_ajax_validation_nonce', 'manage_options')) {
     echo json_encode(array('error' => 'Access to the requested resource is forbidden'));
     wp_die();
   }
@@ -5846,7 +5838,8 @@ function sirv_update_sc(){
     wp_die();
   }
 
-  if (!sirv_is_allow_ajax_connect('sirv_logic_ajax_validation_nonce', 'edit_posts')) {
+  //the table has no owner column, so editing an existing gallery is limited to roles that may edit others' posts
+  if (!sirv_is_allow_ajax_connect('sirv_logic_ajax_validation_nonce', 'edit_others_posts')) {
     echo json_encode(array('error' => 'Access to the requested resource is forbidden'));
     wp_die();
   }

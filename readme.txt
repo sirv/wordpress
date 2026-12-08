@@ -2,10 +2,10 @@
 Contributors: Sirv
 Donate link: https://sirv.com/
 Tags: compress, optimize, image, resize, CDN
-Requires PHP: 5.6
+Requires PHP: 7.1
 Requires at least: 3.0.1
 Tested up to: 7.1
-Stable tag: 8.2.7
+Stable tag: 8.2.8
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/old-licenses/gpl-2.0.html
 
@@ -222,6 +222,11 @@ You can report security bugs through the Patchstack Vulnerability Disclosure Pro
 18. To upload images to your Sirv library, go to the Media Library page within the Sirv sub-menu (in the left navigation column).
 
 == Changelog ==
+
+= 8.2.8 (2026-12-08) =
+* Security fix: gallery captions are now shown only for Sirv gallery shortcodes and only with allowed formatting.
+* Security improvements for gallery shortcode editing, duplication and deletion.
+* Minimum required PHP version is now 7.1.
 
 = 8.2.7 (2026-10-31) =
 * Tested with the latest WordPress version 7.1.4.

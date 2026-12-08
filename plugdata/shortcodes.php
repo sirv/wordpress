@@ -13,7 +13,7 @@ function sirv_gallery($atts){
 
     global $wpdb;
 
-    $table_name = $wpdb->prefix . 'sirv_shortcodes';
+    $table_name = $wpdb->base_prefix . 'sirv_shortcodes';
 
     $row =  $wpdb->get_row("SELECT * FROM $table_name WHERE id = " . intval($id), ARRAY_A);
 
@@ -69,7 +69,7 @@ function sirv_gallery($atts){
         $dependencies[] = 'sirv-js';
     } */
 
-    wp_enqueue_script('sirv-gallery-mv-viewer', plugins_url('/js/wp-sirv-mv-gallery.js', __FILE__), $dependencies, false, true);
+    wp_enqueue_script('sirv-gallery-mv-viewer', plugins_url('/js/wp-sirv-mv-gallery.js', __FILE__), $dependencies, SIRV_PLUGIN_VERSION, true);
     require_once 'sirv-gallery-mv.php';
     $gallery = new Sirv_Gallery_MV($options, $items, $captions);
 

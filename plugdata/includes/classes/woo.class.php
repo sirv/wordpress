@@ -140,7 +140,7 @@ class Woo
       [$this, 'render_fake_wc_product_metabox'],
       'product',
       'side',
-      'high',
+      'high'
     );
   }
 

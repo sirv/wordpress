@@ -39,7 +39,7 @@ logs/
 /.htaccess
 
 cliff.toml
-
+/.omo
 # All plugins
 #
 # Note: If you wish to whitelist plugins,

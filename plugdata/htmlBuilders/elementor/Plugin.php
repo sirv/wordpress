@@ -10,7 +10,7 @@ class Plugin {
 
 	const VERSION = '1.1.0';
 	const MINIMUM_ELEMENTOR_VERSION = '3.3.0';
-	const MINIMUM_PHP_VERSION = '5.6.0';
+	const MINIMUM_PHP_VERSION = '7.1.0';
 
 	public static function instance() {
 		if ( is_null( self::$_instance ) ) {
@@ -88,7 +88,7 @@ class Plugin {
 
 		wp_register_script('sirv-inject-js', plugins_url('/assets/js/sirv-inject.js', __FILE__), array('jquery', 'sirv-js'), false, true);
 		wp_enqueue_script('sirv-inject-js');
-		wp_enqueue_script( 'sirv-gallery-viewer', SIRV_PLUGIN_SUBDIR_URL_PATH . 'js/wp-sirv-mv-gallery.js', array('jquery', 'sirv-js'), false);
+		wp_enqueue_script( 'sirv-gallery-viewer', SIRV_PLUGIN_SUBDIR_URL_PATH . 'js/wp-sirv-mv-gallery.js', array('jquery', 'sirv-js'), SIRV_PLUGIN_VERSION);
 
 	}
 

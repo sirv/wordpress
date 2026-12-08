@@ -172,29 +172,25 @@ class Sirv_Gallery_MV
     }
 
 
+    //captions are stored HTML-escaped; keep in sync with SIRV_CAPTION_ALLOWED_TAGS in js/wp-sirv-mv-gallery.js
     protected function getCaptions(){
-        $captions = $this->params['show_caption'] ? $this->remove_tags($this->captions) : array();
+        $allowed_html = array(
+            'em' => array(),
+            'strong' => array(),
+            'b' => array(),
+            'i' => array(),
+            'br' => array(),
+            'a' => array('href' => array(), 'target' => array(), 'rel' => array()),
+        );
+        $captions = array();
 
-        return htmlspecialchars(json_encode($captions), ENT_QUOTES, 'UTF-8');
-    }
-
-
-    /*
-    * $taggedData string or array of strings
-    * $allowedTags string or null
-    *
-    */
-    protected function remove_tags($taggedData, $allowedTags = "<em>,<strong>,<b>,<i>,<br>,<a>"){
-        if( is_array($taggedData) ){
-            $tmpArr = array();
-
-            for ($i = 0; $i < count($taggedData); $i++) {
-                $tmpArr[] = strip_tags($taggedData[$i], $allowedTags);
+        if ($this->params['show_caption']) {
+            foreach ($this->captions as $caption) {
+                $captions[] = wp_kses(html_entity_decode($caption, ENT_QUOTES | ENT_HTML5, 'UTF-8'), $allowed_html);
             }
-            return $tmpArr;
         }
 
-        return strip_tags($taggedData, $allowedTags);
+        return json_encode($captions, JSON_HEX_TAG);
     }
 
 
@@ -211,7 +207,7 @@ class Sirv_Gallery_MV
         }
 
         if (($this->params['width'] != '' && intval($this->params['width']) !== 0) && $thumbsOrientation !=='bottom' ) {
-            $width = 'width: ' . $this->params['width'] . 'px;';
+            $width = 'width: ' . intval($this->params['width']) . 'px;';
         }
         $this->addCss('.sirv-mv-caption.' . $id . "{". $position . $width ."}");
 
@@ -274,18 +270,18 @@ class Sirv_Gallery_MV
 
         $spinHeight = isset($this->params['spin_options']['spinHeight']) ? $this->params['spin_options']['spinHeight'] : '';
         if( $spinHeight  !== '' && intval($spinHeight) !== 0){
-            $this->addCss('#' . $this->params['id'] . " { height: {$spinHeight}px; }");
+            $this->addCss('#' . $this->params['id'] . ' { height: ' . intval($spinHeight) . 'px; }');
         }
 
         $this->fixCaptionPosition($this->params['id']);
 
         $smv_options = $this->get_smv_options();
-        $captions = 'data-mv-captions="' . $this->getCaptions().'"';
+        $captions_script = '<script type="application/json" id="' . $this->params['id'] . '-captions">' . $this->getCaptions() . '</script>';
         $thumbsOrientation = $this->params['zgallery_data_options']['thumbnails'];
         $align = $this->getAlign();
         $captions_html = ($thumbsOrientation == 'bottom' && count($this->items) > 1) ? '' : '<div class="sirv-align-wrapper '. $align .'"><div class="sirv-mv-caption '. $this->params['id']. '"></div></div>';
 
-        $html = '<div class="sirv-align-wrapper ' . $align .'">' . PHP_EOL . '<div id="' . $this->params['id'] . '" '.$captions.' class="Sirv"'. $smv_options['viewer']  .'>' . PHP_EOL;
+        $html = '<div class="sirv-align-wrapper ' . $align .'">' . PHP_EOL . $captions_script . PHP_EOL . '<div id="' . $this->params['id'] . '" class="Sirv"'. $smv_options['viewer']  .'>' . PHP_EOL;
 
         foreach ($this->items as $item_id => $item) {
             $html .= $this->get_item_html($item, $smv_options, $item_id);
@@ -297,7 +293,7 @@ class Sirv_Gallery_MV
 
     protected function get_item_html($item, $options, $item_id){
         $html = '';
-        $caption = htmlspecialchars($this->remove_tags($item['caption'], null));
+        $caption = htmlspecialchars(strip_tags($item['caption']));
         $url = $this->fixUrl($item['url']);
         $url = stripslashes($url);
         $dataItemId = 'data-item-id="' . $item_id . '"';

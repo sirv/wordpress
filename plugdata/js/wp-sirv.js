@@ -2806,11 +2806,11 @@ jQuery(function($){
                         id = parseInt($('.insert').attr('data-shortcode-id'));
                         const row = save_shorcode_to_db('sirv_update_sc', id);
 
-                        if (row === 0) return;
+                        if (row === false) return;
                     }else{
                         id = save_shorcode_to_db('sirv_save_shortcode_in_db');
 
-                        if (id === 0) return;
+                        if (id === false) return;
 
                         html = '[sirv-gallery id='+ id +']';
                     }
@@ -3477,10 +3477,11 @@ jQuery(function($){
         }
 
 
+        //returns false when the shortcode was not saved; otherwise the new shortcode id or, for an update, the number of changed rows (0 when nothing changed)
         function save_shorcode_to_db(action, row_id){
 
             row_id = row_id || -1;
-            let value;
+            let result = false;
             let data = {
                 action: action,
                 _ajax_nonce: sirv_ajax_object.ajaxnonce,
@@ -3499,24 +3500,30 @@ jQuery(function($){
                 data: data
             };
 
-            //processingOverlay='.loading-ajax'
-            sendAjaxRequest(ajaxData, processingOverlay = '.loading-ajax', showingArea=false, isdebug=false, doneFn=function(response){
-                if(response.error){
-                    console.error(response.error);
-                    toastr.error(`Error: ${response.error}`, "", {preventDuplicates: true, timeOut: 60 * 1000, positionClass: "toast-top-center", closeButton: true});
+            function showSaveError(message){
+                console.error(message);
+                toastr.error(`Error: ${message}`, "", {preventDuplicates: true, timeOut: 60 * 1000, positionClass: "toast-top-center", closeButton: true});
+            }
+
+            sendAjaxRequest(ajaxData, '.loading-ajax', false, false, function(response){
+                if(response?.error){
+                    showSaveError(response.error);
+                    return;
                 }
 
-                if(response?.shortcode_id){
-                    value = response.shortcode_id;
+                if(action === 'sirv_update_sc'){
+                    if(typeof response?.row === 'number') result = response.row;
+                }else if(response?.shortcode_id){
+                    result = response.shortcode_id;
                 }
 
-                if(response?.row){
-                    value = response.row;
-                }
-
+                if(result === false) showSaveError('Unexpected server response');
+            }, false, function(jqXHR, status, error){
+                $('.loading-ajax').hide();
+                showSaveError(jqXHR.status === 403 ? 'Access to the requested resource is forbidden' : (error || status));
             });
 
-            return value;
+            return result;
         }
 
 
@@ -3533,6 +3540,7 @@ jQuery(function($){
             //let id = window.top.sirv_sc_id;
             let data = {
                         action: 'sirv_get_row_by_id',
+                        _ajax_nonce: sirv_ajax_object.ajaxnonce,
                         row_id: id
             }
             let ajaxData = {
