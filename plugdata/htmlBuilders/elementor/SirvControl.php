@@ -14,14 +14,11 @@ class SirvControl extends \Elementor\Base_Data_Control{
 
 
 	public function enqueue() {
-		$isRtl = is_rtl();
-		$dir = $isRtl ? 'rtl': 'ltr';
-
 		wp_register_style('sirv_toast_style', SIRV_PLUGIN_SUBDIR_URL_PATH . 'css/vendor/toastr.css');
 		wp_enqueue_style('sirv_toast_style');
 		wp_enqueue_script('sirv_toast_js', SIRV_PLUGIN_SUBDIR_URL_PATH . 'js/vendor/toastr.min.js', array('jquery'), false);
 
-		wp_register_style( 'sirv_style', SIRV_PLUGIN_SUBDIR_URL_PATH . 'css/wp-sirv.css' );
+		wp_register_style( 'sirv_style', SIRV_PLUGIN_SUBDIR_URL_PATH . 'css/wp-sirv.css', array(), SIRV_PLUGIN_VERSION );
 		wp_enqueue_style('sirv_style');
 		wp_register_style( 'sirv_mce_style', SIRV_PLUGIN_SUBDIR_URL_PATH . 'css/wp-sirv-shortcode-view.css' );
 		wp_enqueue_style('sirv_mce_style');
@@ -58,13 +55,14 @@ class SirvControl extends \Elementor\Base_Data_Control{
 		));
 		wp_enqueue_script('sirv-shortcodes-page');
 
-		wp_enqueue_script( 'sirv_control_manager', plugins_url('/assets/js/sirvControlManager.js', __FILE__), array('jquery'), false, true);
+		wp_enqueue_script( 'sirv_control_manager', plugins_url('/assets/js/sirvControlManager.js', __FILE__), array('jquery'), SIRV_PLUGIN_VERSION, true);
 
-		/* wp_register_style('wp-standard-styles', get_admin_url() . "load-styles.php?c=0&dir=ltr&load[]=dashicons,buttons,media-views,common,forms,dashboard,list-tables,edit,media,nav-menu"); */
-		wp_register_style('wp-standard-styles', get_admin_url() . "load-styles.php?c=0&dir={$dir}&load[]=dashicons,buttons,common,forms,dashboard,list-tables,edit,media,nav-menu");
-		wp_enqueue_style('wp-standard-styles');
+		// WP 7.2 answers load-styles.php with 410 Gone, so the admin styles the Sirv modal uses are enqueued by handle.
+		foreach (array('dashicons', 'common', 'forms') as $handle) {
+			wp_enqueue_style($handle);
+		}
 
-		wp_register_style( 'sirv-elementor-plugin-css', plugins_url('/assets/css/sirv-elementor.css', __FILE__), array(), null, 'all');
+		wp_register_style( 'sirv-elementor-plugin-css', plugins_url('/assets/css/sirv-elementor.css', __FILE__), array(), SIRV_PLUGIN_VERSION, 'all');
 		wp_enqueue_style('sirv-elementor-plugin-css');
 	}
 

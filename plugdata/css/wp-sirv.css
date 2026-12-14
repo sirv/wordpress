@@ -735,7 +735,8 @@ ul.items-list li.selected a, ul.items-list li.selected div.sirv-image-wrapper { 
     font-size: 20px;
 }
 
-.sirv-nav-tab {
+/* Scoped so the WP .nav-tab styles cannot win when they load later (e.g. in Elementor). */
+.sirv-modal .sirv-nav-tab {
     border: none;
     background: none;
     color: #8d8f91;
@@ -743,7 +744,7 @@ ul.items-list li.selected a, ul.items-list li.selected div.sirv-image-wrapper { 
 }
 
 /* .sirv-images { position: relative; height: 100%;} */
-.sirv-nav-tab-active, .sirv-nav-tab-active:hover{
+.sirv-modal .sirv-nav-tab-active, .sirv-modal .sirv-nav-tab-active:hover{
     border-bottom: 2px solid #327BBA;
     background: #fff;
     color: #000;

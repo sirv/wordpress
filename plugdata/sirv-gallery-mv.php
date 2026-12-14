@@ -121,7 +121,8 @@ class Sirv_Gallery_MV
 
 
     protected function getViewerOptions(){
-        $thumbs_type = filter_var($this->params['zgallery_data_options']['squareThumbnails'], FILTER_VALIDATE_BOOLEAN) ? 'square' : 'auto';
+        $square_thumbs = isset($this->params['zgallery_data_options']['squareThumbnails']) ? $this->params['zgallery_data_options']['squareThumbnails'] : false;
+        $thumbs_type = filter_var($square_thumbs, FILTER_VALIDATE_BOOLEAN) ? 'square' : 'auto';
         $thumbs_height = isset($this->params['thumbnails_height']) ? $this->params['thumbnails_height'] : null;
 
         return array(
@@ -155,7 +156,7 @@ class Sirv_Gallery_MV
 
 
     protected function getSpinOptions(){
-        $autospinEnable = $this->params['spin_options']['autospin'] === 'on' ? 'true' : 'false';
+        $autospinEnable = isset($this->params['spin_options']['autospin']) && $this->params['spin_options']['autospin'] === 'on' ? 'true' : 'false';
 
         return array(
             'speed' => $this->get_smv_option('spin_options','autospinSpeed', '3600'),

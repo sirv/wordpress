@@ -22,7 +22,7 @@
         wp_enqueue_style('sirv_toast_style');
         wp_enqueue_script('sirv_toast_js', plugins_url('js/vendor/toastr.min.js', __FILE__), array('jquery'), false);
 
-        wp_register_style('sirv_style', plugins_url('css/wp-sirv.css', __FILE__));
+        wp_register_style('sirv_style', plugins_url('css/wp-sirv.css', __FILE__), array(), SIRV_PLUGIN_VERSION);
         wp_enqueue_style('sirv_style');
 
         wp_enqueue_script( 'sirv_logic', plugins_url('js/wp-sirv.js', __FILE__), array( 'jquery', 'jquery-ui-core', 'jquery-ui-sortable', 'jquery-ui-tooltip', 'sirv_toast_js' ), SIRV_PLUGIN_VERSION);
@@ -39,7 +39,7 @@
     include('templates/media_library.html');
 
     }else{
-        wp_enqueue_style('sirv_style', plugins_url('css/wp-sirv.css', __FILE__));
+        wp_enqueue_style('sirv_style', plugins_url('css/wp-sirv.css', __FILE__), array(), SIRV_PLUGIN_VERSION);
         include('templates/login_error.html');
     }
 ?>

@@ -53,3 +53,39 @@
 .sirv-data-elementor img {
     margin: 3px;
 }
+
+/* The Elementor editor styles bare form controls and switches them to its UI theme; keep the Sirv modal as in WP admin. */
+.sirv-modal {
+    color-scheme: light;
+    /* forms.css and common.css color controls with the admin color scheme variables, which WP sets only on body.admin-color-*. */
+    --wp-admin-theme-color: #007cba;
+    --wp-admin-theme-color--rgb: 0, 124, 186;
+    --wp-admin-theme-color-darker-10: #006ba1;
+    --wp-admin-theme-color-darker-20: #005a87;
+    --wp-admin-border-width-focus: 2px;
+}
+
+.sirv-modal select {
+    appearance: none;
+    height: 40px;
+    min-height: 40px;
+    padding-block: 0;
+    padding-inline: 12px 24px;
+    border: 1px solid #949494;
+    border-radius: 2px;
+    box-shadow: none;
+    background: #fff url("data:image/svg+xml;charset=US-ASCII,%3Csvg%20width%3D%2220%22%20height%3D%2220%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%3E%3Cpath%20d%3D%22M5%206l5%205%205-5%202%201-7%207-7-7%202-1z%22%20fill%3D%22%231e1e1e%22%2F%3E%3C%2Fsvg%3E") no-repeat right 8px top 55%;
+    background-size: 16px 16px;
+    color: #1e1e1e;
+    font-size: 14px;
+    line-height: 38px;
+}
+
+.rtl .sirv-modal select {
+    background-position: left 8px top 55%;
+}
+
+.sirv-modal input[type="range"] {
+    border: 0;
+    background-color: transparent;
+}

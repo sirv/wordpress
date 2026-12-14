@@ -19,30 +19,38 @@ function sirv_gallery($atts){
 
     if (empty($row)) return;
 
+    //sirv_safe_unserialize() returns the raw value for data it cannot read; damaged rows must not break the page
     $items_data = sirv_safe_unserialize($row['images']);
+    if(!is_array($items_data)) $items_data = array();
     $shortcode_options = sirv_safe_unserialize($row['shortcode_options']);
+    if(!is_array($shortcode_options)) $shortcode_options = array();
 
-    if(empty($shortcode_options['global_options'])) $shortcode_options['global_options'] = array();
-    if(empty($shortcode_options['spin_options'])) $shortcode_options['spin_options'] = array();
-    if(empty($shortcode_options['zgallery_data_options'])) $shortcode_options['zgallery_data_options'] = array();
-    if(empty($shortcode_options['zgallery_data_options']['thumbnails'])) $shortcode_options['zgallery_data_options']['thumbnails'] = 'bottom';
+    foreach (array('global_options', 'spin_options', 'zgallery_data_options') as $group) {
+        if(!isset($shortcode_options[$group]) || !is_array($shortcode_options[$group])) $shortcode_options[$group] = array();
+    }
+    if(empty($shortcode_options['zgallery_data_options']['thumbnails']) || !is_string($shortcode_options['zgallery_data_options']['thumbnails'])) $shortcode_options['zgallery_data_options']['thumbnails'] = 'bottom';
 
     $items = array();
     $captions = array();
 
     foreach ($items_data as $item) {
-        //array_push($items, $item['url']);
+        if(!is_array($item) || !isset($item['url']) || !is_string($item['url']) || $item['url'] === '') continue;
+
         $image_width = array_key_exists('image_width', $item) ? $item['image_width'] : 0;
         $image_height = array_key_exists('image_height', $item) ? $item['image_height'] : 0;
+        $caption = isset($item['caption']) && is_string($item['caption']) ? stripslashes($item['caption']) : '';
         array_push($items, array(
             'url' =>$item['url'],
             'image_width'=> $image_width,
             'image_height'=> $image_height,
-            'caption' => stripslashes($item['caption']),
-            'type' => $item['type']
+            'caption' => $caption,
+            'type' => isset($item['type']) ? $item['type'] : ''
         ));
-        array_push($captions, stripslashes($item['caption']));
+        array_push($captions, $caption);
     }
+
+    //an empty gallery renders nothing, so callers such as the Elementor widget can show their placeholder
+    if (empty($items)) return '';
 
     $options = array(
         'width' => $row['width'],

@@ -46,62 +46,64 @@ jQuery(function($){
 
 
     function renderElementorControlShData(selector, jsonStr){
-        if(jsonStr !== '' && isJsonString(jsonStr)){
-            let elementorObj = JSON.parse(jsonStr);
-            let renderTemplate = '';
+        let elementorObj = (jsonStr !== '' && isJsonString(jsonStr)) ? JSON.parse(jsonStr) : null;
+        let shortcode = isPlainObject(elementorObj) && isPlainObject(elementorObj.shortcode) ? elementorObj.shortcode : {};
+        let fullImages = isPlainObject(elementorObj) && isPlainObject(elementorObj.images) ? elementorObj.images : {};
+        let shortcodeId = toPositiveInt(shortcode.id);
+        let renderTemplate = '';
 
-            //console.log(jsonStr);
-            if ((Object.keys(elementorObj.shortcode)).length > 0){
-                let id = elementorObj.shortcode.id;
-                let count = elementorObj.shortcode.count;
-                let type = elementorObj.shortcode.type;
-                let images = elementorObj.shortcode.images;
-                let templateStart = '<div class="sirv-sc-view data-id-'+ id +'" data-id="'+ id +'" data-shortcode="%5Bsirv-gallery%20id%3D'+ id +'%5D">' +
-                                        '<div class="sirv-overlay" data-id="'+ id +'">' +
-                                            '<span class="sirv-overlay-text">'+ type +': '+ count +' images</span>' +
-                                            '<a href="#" title="Delete gallery" class="sirv-delete-sc-view sc-view-button sc-buttons-hide dashicons dashicons-no" data-id="'+ id +'" data-mce-href="#">Delete Gallery</a>' +
-                                            '<a href="#" data-id="'+ id +'" title="Edit gallery" class="sirv-edit-sc-view sc-view-button sc-buttons-hide dashicons dashicons-admin-generic" data-mce-href="#">Edit Gallery</a>' +
-                                            '<br data-mce-bogus="1">' +
-                                        '</div>';
-                let templateEnd = '</div>';
-                let templateImages = '';
+        // the conditions below mirror SirvWidget::render(): preview exactly what the page will render
+        if (shortcodeId){
+            let id = shortcodeId;
+            let templateStart = '<div class="sirv-sc-view data-id-'+ id +'" data-id="'+ id +'" data-shortcode="%5Bsirv-gallery%20id%3D'+ id +'%5D">' +
+                                    '<div class="sirv-overlay" data-id="'+ id +'">' +
+                                        '<span class="sirv-overlay-text">'+ overlayText(shortcode.type, shortcode.count, 'Gallery #' + id) +'</span>' +
+                                        '<a href="#" title="Delete gallery" class="sirv-delete-sc-view sc-view-button sc-buttons-hide dashicons dashicons-no" data-id="'+ id +'" data-mce-href="#">Delete Gallery</a>' +
+                                        '<a href="#" data-id="'+ id +'" title="Edit gallery" class="sirv-edit-sc-view sc-view-button sc-buttons-hide dashicons dashicons-admin-generic" data-mce-href="#">Edit Gallery</a>' +
+                                        '<br data-mce-bogus="1">' +
+                                    '</div>';
 
-                images.forEach( function(imageSrc, index) {
-                    // statements
-                    templateImages +='<img src="'+ imageSrc +'" alt="" data-mce-src="'+ imageSrc +'">';
-                });
+            renderTemplate = templateStart + renderThumbs(Array.isArray(shortcode.images) ? shortcode.images : []) + '</div>';
+        }else if(isPlainObject(fullImages.full) && Array.isArray(fullImages.full.imagesData) && fullImages.full.imagesData.length > 0){
+            let templateStart = '<div class="sirv-sc-view">' +
+                                    '<div class="sirv-overlay">' +
+                                        '<span class="sirv-overlay-text">'+ overlayText(fullImages.full.type, fullImages.full.count, fullImages.full.imagesData.length + ' images') +'</span>' +
+                                        '<a href="#" title="Delete gallery" class="sirv-delete-sc-view sc-view-button sc-buttons-hide dashicons dashicons-no" data-mce-href="#">Delete Gallery</a>' +
+                                        '<br>' +
+                                    '</div>';
 
-                renderTemplate =  templateStart + templateImages + templateEnd;
-
-                }else{
-                    let images = elementorObj.images;
-                    let type = images.full.type;
-                    let count = images.full.count;
-                    let thumbs = images.thumbs;
-
-                    let templateStart = '<div class="sirv-sc-view">' +
-                                            '<div class="sirv-overlay">' +
-                                                '<span class="sirv-overlay-text">'+ type +': '+ count +' images</span>' +
-                                                '<a href="#" title="Delete gallery" class="sirv-delete-sc-view sc-view-button sc-buttons-hide dashicons dashicons-no" data-mce-href="#">Delete Gallery</a>' +
-                                                '<br>' +
-                                            '</div>';
-                    let templateEnd = '</div>';
-                    let templateImages = '';
-
-                    thumbs.forEach( function(imageSrc, index) {
-                    // statements
-                    templateImages +='<img src="'+ imageSrc +'" alt="" data-mce-src="'+ imageSrc +'">';
-                });
-
-                renderTemplate =  templateStart + templateImages + templateEnd;
-
-
-            }
-
+            renderTemplate = templateStart + renderThumbs(Array.isArray(fullImages.thumbs) ? fullImages.thumbs : []) + '</div>';
+        }else{
+            // empty or broken data: show the empty control so media can be chosen again
             $(selector).empty();
-            $(selector).append(renderTemplate);
-            bindEventstoShControl();
+            return;
         }
+
+        $(selector).empty();
+        $(selector).append(renderTemplate);
+        bindEventstoShControl();
+    }
+
+
+    // "type: count images" when both were saved, the fallback label for incomplete records
+    function overlayText(type, count, fallback){
+        let hasValue = function(value){ return (typeof value === 'string' && value !== '') || typeof value === 'number'; };
+
+        return (hasValue(type) && hasValue(count)) ? escapeHtml(type) + ': ' + escapeHtml(count) + ' images' : escapeHtml(fallback);
+    }
+
+
+    function renderThumbs(thumbs){
+        let templateImages = '';
+
+        thumbs.forEach( function(imageSrc) {
+            if(typeof imageSrc !== 'string' || imageSrc === '') return;
+
+            imageSrc = escapeHtml(imageSrc);
+            templateImages += '<img src="'+ imageSrc +'" alt="" data-mce-src="'+ imageSrc +'">';
+        });
+
+        return templateImages;
     }
 
 
@@ -118,8 +120,10 @@ jQuery(function($){
 
 
     function editShortcode(){
-        let shData = getShortcodeData();
-        let id = shData.shortcode.id;
+        // data-id was validated when the preview was built
+        let id = toPositiveInt($(this).attr('data-id'));
+
+        if(!id) return;
 
         window.isSirvElementor = true;
 
@@ -129,16 +133,29 @@ jQuery(function($){
     }
 
 
-    function getShortcodeData(){
-        let $hiddenFieldEl = $('input[data-setting=sirv-data-string]');
-        let jsonStr = $hiddenFieldEl.val();
-        let shObj = {};
+    function toPositiveInt(value){
+        let num = (typeof value === 'string' && /^\d+$/.test(value)) ? Number(value) : value;
 
-        if(jsonStr !== '' && isJsonString(jsonStr)){
-            shObj = JSON.parse(jsonStr);
-        }
+        return (typeof num === 'number' && Number.isInteger(num) && num > 0) ? num : 0;
+    }
 
-        return shObj;
+
+    // widget JSON is author-controlled: escape every value placed into the templates above
+    function escapeHtml(value) {
+        var map = {
+            '&': '&amp;',
+            '<': '&lt;',
+            '>': '&gt;',
+            '"': '&quot;',
+            "'": '&#039;'
+        };
+
+        return String(value).replace(/[&<>"']/g, function(m) { return map[m]; });
+    }
+
+
+    function isPlainObject(value) {
+        return value !== null && typeof value === 'object' && !Array.isArray(value);
     }
 
 
